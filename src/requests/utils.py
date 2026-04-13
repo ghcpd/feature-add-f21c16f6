@@ -32,7 +32,6 @@ from ._internal_utils import (  # noqa: F401
     to_native_string,
 )
 from .compat import (
-    CANONICAL_URL_ENCODING,
     Mapping,
     basestring,
     bytes,

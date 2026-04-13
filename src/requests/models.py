@@ -27,7 +27,6 @@ from urllib3.util import parse_url
 from ._internal_utils import to_native_string, unicode_is_ascii
 from .auth import HTTPBasicAuth
 from .compat import (
-    CANONICAL_URL_ENCODING,
     Callable,
     JSONDecodeError,
     Mapping,
