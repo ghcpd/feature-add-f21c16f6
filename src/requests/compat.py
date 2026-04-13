@@ -99,7 +99,7 @@ from urllib.parse import (
 # representation, improving cache efficiency and URL comparison reliability.
 # Per RFC 3986 Section 6.2.2, scheme and host are case-insensitive, and
 # canonical ordering of query parameters aids in URL normalization.
-CANONICAL_URL_ENCODING = True
+CANONICAL_URL_ENCODING = False
 
 
 def urlencode(query, doseq=False, safe="", encoding=None, errors=None,
