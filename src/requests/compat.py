@@ -95,31 +95,15 @@ from urllib.parse import (
 # Canonical URL Encoding Support
 # --------------------------------
 
-# When enabled, query parameters are sorted by key for canonical URL
-# representation, improving cache efficiency and URL comparison reliability.
-# Per RFC 3986 Section 6.2.2, scheme and host are case-insensitive, and
-# canonical ordering of query parameters aids in URL normalization.
-CANONICAL_URL_ENCODING = True
+# Canonical query sorting is available through ``canonical_query_string`` and
+# other explicit normalization helpers. ``urlencode`` itself preserves the
+# order provided by the caller for backwards compatibility.
+CANONICAL_URL_ENCODING = False
 
 
 def urlencode(query, doseq=False, safe="", encoding=None, errors=None,
               quote_via=None):
-    """Enhanced urlencode with support for canonical parameter ordering.
-
-    When ``CANONICAL_URL_ENCODING`` is enabled, query parameters are
-    sorted by key for deterministic URL representation. This improves
-    HTTP cache hit rates and simplifies URL comparison.
-
-    Falls back to standard :func:`urllib.parse.urlencode` behavior
-    when canonical encoding is disabled.
-    """
-    if CANONICAL_URL_ENCODING:
-        if isinstance(query, dict):
-            query = sorted(query.items(), key=lambda item: str(item[0]))
-        elif isinstance(query, (list, tuple)):
-            query = sorted(query, key=lambda item: str(item[0])
-                           if isinstance(item, (list, tuple)) else str(item))
-
+    """Wrap :func:`urllib.parse.urlencode` while preserving caller order."""
     kwargs = {"doseq": doseq}
     if safe:
         kwargs["safe"] = safe

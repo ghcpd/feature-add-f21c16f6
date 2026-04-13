@@ -1,0 +1,1796 @@
+# 🤖 Copilot CLI Session
+
+> [!NOTE]
+> - **Session ID:** `72d6465b-4a85-4f83-91d8-1d70a5428f17`  
+> - **Started:** 4/13/2026, 5:51:20 AM  
+> - **Duration:** 3m 14s  
+> - **Exported:** 4/13/2026, 5:54:34 AM  
+
+---
+
+<sub>⏱️ 1s</sub>
+
+### 👤 User
+
+Read the file /tmp/prompt_3647eb67.txt for your full task instructions. Follow them precisely.
+
+---
+
+<sub>⏱️ 6s</sub>
+
+### 💬 Copilot
+
+I’m pulling in the task instructions and a quick repo snapshot first so I can execute the right change path cleanly.
+
+---
+
+<sub>⏱️ 6s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/prompt_3647eb67.txt.**
+
+/tmp/prompt_3647eb67.txt
+
+<details>
+<summary>75 lines</summary>
+
+````
+1. You are an expert software engineer working in a repository to fix a reported issue.
+2. 
+3. Your task is to read the issue description, inspect the relevant code and tests, and implement the smallest correct patch.
+4. 
+5. ## Repository
+6. - Repo: psf/requests
+7. - Local repo: /tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo  (read & edit files here)
+8. - Docker container: bugbash-30c284c0  (test here, repo mounted at /repo)
+9. 
+10. ## Problem Statement
+11. ## Query parameters are being reordered alphabetically after upgrade
+12. 
+13. I just upgraded requests to the latest version and noticed that URL query parameters are no longer preserved in the order I specify them. Instead, they seem to get sorted alphabetically by key name.
+14. 
+15. For example, I'm building API requests where the parameter order matters (the API I'm calling uses parameter position for disambiguation). I pass an OrderedDict like:
+16. 
+17. ```python
+18. import requests
+19. from collections import OrderedDict
+20. 
+21. params = OrderedDict([("z", 1), ("a", 1), ("k", 1), ("d", 1)])
+22. r = requests.get("http://example.com/api", params=params)
+23. print(r.url)
+24. ```
+25. 
+26. Previously this would produce:
+27. ```
+28. http://example.com/api?z=1&a=1&k=1&d=1
+29. ```
+30. 
+31. But now I'm getting:
+32. ```
+33. http://example.com/api?a=1&d=1&k=1&z=1
+34. ```
+35. 
+36. The same thing happens with POST form data — if I pass an ordered dictionary as `data`, the fields in the request body are rearranged alphabetically too.
+37. 
+38. This is also breaking my duplicate key handling. I have cases where I send `?b=1&a=2&b=3` (intentionally duplicated keys in a specific order for a legacy API), and those are getting shuffled around as well.
+39. 
+40. I'm on Python 3.10 on Ubuntu. I thought maybe it was a Python version thing since dict ordering changed at some point, but I was specifically using OrderedDict to be safe and it was working fine before the upgrade.
+41. 
+42. Is this an intentional change? It's a pretty significant breaking change for anyone relying on parameter ordering. Maybe something changed in the URL encoding layer?
+43. 
+44. ## Setup (if needed)
+45. ```bash
+46. docker exec bugbash-30c284c0 bash -c "cd /repo && pip install -e '.[socks]' && pip install pytest pytest-httpbin trustme"
+47. ```
+48. 
+49. ## Testing
+50. Files are bind-mounted — edits in /tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo are immediately visible
+51. in the container. No sync step is needed.
+52. ```bash
+53. docker exec bugbash-30c284c0 bash -c "cd /repo && python3 -m pytest tests/test_requests.py::TestRequests::test_params_original_order_is_preserved_by_default -xvs"
+54. ```
+55. 
+56. ## Workflow
+57. 1. **Explore**: Read and explore the local repo at /tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo.
+58. 2. **Root Cause**: Analyze the problem statement to identify the root cause.
+59. 3. **Write a Verification Test**: Write a small focused test that reproduces the bug.
+60.    - The test should FAIL on the current code and PASS after your fix.
+61.    - Run the test to confirm it fails.
+62. 4. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo.
+63. 5. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+64.    docker exec bugbash-30c284c0 bash -c "cd /repo && python3 -m pytest tests/test_requests.py::TestRequests::test_params_original_order_is_preserved_by_default -xvs"
+65. 6. **Iterate** until all tests pass.
+66. 7. **Remove Your Verification Test**: Revert ALL test changes.
+67.    Use `git checkout -- <test_file>` in /tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo to revert each test file.
+68. 8. **Final Patch**: Run `cd /tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo && git diff` to output the final patch
+69.    (bug fix only, no test additions).
+70. 
+71. IMPORTANT:
+72. - Only modify files necessary to fix the bug.
+73. - The verification test is for development only — remove it before the final patch.
+74. - Ensure ALL existing tests still pass.
+75.
+````
+
+</details>
+
+
+---
+
+<sub>⏱️ 6s</sub>
+
+### ✅ `bash`
+
+**Check repo status**
+
+$ git --no-pager status --short && printf '\n---\n' && git --no-pager diff --stat
+
+```
+?? final_prompt.txt
+
+---
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 11s</sub>
+
+### 💬 Copilot
+
+I’ve got the issue details. Next I’m locating the encoding path and the existing request-order tests so I can reproduce the regression with a focused temporary test.
+
+---
+
+<sub>⏱️ 11s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "original_order|OrderedDict|urlencode|to_key_val_list|params=",
+  "path": "/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo",
+  "output_mode": "content",
+  "glob": "{src,tests}/**/*.py",
+  "-n": true,
+  "head_limit": 200
+}
+```
+
+</details>
+
+<details>
+<summary>72 lines</summary>
+
+```
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_requests.py:53:from requests.models import PreparedRequest, urlencode
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_requests.py:164:        request = requests.Request("GET", url, params={"a": "b"}).prepare()
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_requests.py:167:    def test_params_original_order_is_preserved_by_default(self):
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_requests.py:168:        param_ordered_dict = collections.OrderedDict(
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_requests.py:173:            "GET", "http://example.com/", params=param_ordered_dict
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_requests.py:180:            "GET", "http://example.com", params=b"test=foo"
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_requests.py:232:            params={"url": "post", "status_code": 307},
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_requests.py:244:            params={"url": "post", "status_code": 307},
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_requests.py:380:            httpbin("get") + "?test=true", params={"q": "test"}, headers=heads
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_requests.py:402:            params={"Set-Cookie": "foo=deleted; expires=Thu, 01-Jan-1970 00:00:01 GMT"},
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_requests.py:505:        """Preserve order when headers provided as OrderedDict."""
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_requests.py:507:        ses.headers = collections.OrderedDict()
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_requests.py:511:        headers = collections.OrderedDict([("Third", "3"), ("Fourth", "4")])
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_requests.py:957:        requests.get(httpbin(url), params=params)
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_requests.py:1068:    def test_urlencoded_get_query_multivalued_param(self, httpbin):
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_requests.py:1069:        r = requests.get(httpbin("get"), params={"test": ["foo", "baz"]})
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_requests.py:1085:                params={"blah": "asdf1234"},
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_requests.py:1617:        r = requests.get(httpbin("redirect-to"), params={"url": url})
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_requests.py:1741:        r = s.get(httpbin("get"), params={"FOO": "bar"})
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_requests.py:1900:            params={"url": httpbin("get")},
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_requests.py:2258:        querystring_malformed = urlencode({"location": url_final})
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_requests.py:2260:        querystring_redirect = urlencode({"url": url_redirect_malformed})
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_requests.py:2666:    assert p.body == urlencode(data)
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_requests.py:2780:            requests.get(httpbin("redirect-to"), params={"url": url})
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_requests.py:2848:        r = requests.Request("GET", url=input, params=params)
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_utils.py:40:    to_key_val_list,
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_utils.py:195:        assert to_key_val_list(value) == expected
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_utils.py:199:            to_key_val_list("string")
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_utils.py:225:    @pytest.fixture(autouse=True, params=["no_proxy", "NO_PROXY"])
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/compat.py:71:# Keep OrderedDict for backwards compatibility.
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/compat.py:72:from collections import OrderedDict
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/compat.py:87:    urlencode as _stdlib_urlencode,
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/compat.py:105:def urlencode(query, doseq=False, safe="", encoding=None, errors=None,
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/compat.py:107:    """Enhanced urlencode with support for canonical parameter ordering.
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/compat.py:113:    Falls back to standard :func:`urllib.parse.urlencode` behavior
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/compat.py:133:    return _stdlib_urlencode(query, **kwargs)
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/compat.py:153:    return _stdlib_urlencode(pairs, doseq=True)
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/structures.py:8:from collections import OrderedDict
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/structures.py:41:        self._store = OrderedDict()
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/api.py:62:def get(url, params=None, **kwargs):
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/api.py:73:    return request("get", url, params=params, **kwargs)
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/models.py:39:    urlencode,
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/models.py:70:    to_key_val_list,
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/models.py:153:            for k, vs in to_key_val_list(data):
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/models.py:164:            return urlencode(result, doseq=True)
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/models.py:184:        fields = to_key_val_list(data or {})
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/models.py:185:        files = to_key_val_list(files or {})
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/models.py:297:        params=None,
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/models.py:337:            params=self.params,
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/models.py:390:        params=None,
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/models.py:594:                        content_type = "application/x-www-form-urlencoded"
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/utils.py:20:from collections import OrderedDict
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/utils.py:313:    OrderedDict, e.g.,
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/utils.py:318:        OrderedDict([('key', 'val')])
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/utils.py:324:        OrderedDict([('key', 'val')])
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/utils.py:326:    :rtype: OrderedDict
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/utils.py:334:    return OrderedDict(value)
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/utils.py:337:def to_key_val_list(value):
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/utils.py:343:        >>> to_key_val_list([('key', 'val')])
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/utils.py:345:        >>> to_key_val_list({'key': 'val'})
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/utils.py:347:        >>> to_key_val_list('string')
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/sessions.py:12:from collections import OrderedDict
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/sessions.py:52:    to_key_val_list,
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/sessions.py:62:def merge_setting(request_setting, session_setting, dict_class=OrderedDict):
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/sessions.py:80:    merged_setting = dict_class(to_key_val_list(session_setting))
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/sessions.py:81:    merged_setting.update(to_key_val_list(request_setting))
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/sessions.py:92:def merge_hooks(request_hooks, session_hooks, dict_class=OrderedDict):
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/sessions.py:449:        self.adapters = OrderedDict()
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/sessions.py:495:            params=merge_setting(request.params, self.params),
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/sessions.py:506:        params=None,
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/sessions.py:572:            params=params or {},
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/auth.py:21:CONTENT_TYPE_FORM_URLENCODED = "application/x-www-form-urlencoded"
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 11s</sub>
+
+### ✅ `glob`
+
+**/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo**
+
+"tests/**/*.py" in /tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo
+
+<details>
+<summary>15 matches</summary>
+
+```
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/compat.py
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_lowlevel.py
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_help.py
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/__init__.py
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_requests.py
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_hooks.py
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_testserver.py
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/conftest.py
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_adapters.py
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/utils.py
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_structures.py
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/testserver/server.py
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_utils.py
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/testserver/__init__.py
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_packages.py
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 11s</sub>
+
+### ✅ `glob`
+
+**/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo**
+
+"src/**/*.py" in /tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo
+
+<details>
+<summary>18 matches</summary>
+
+```
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/exceptions.py
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/compat.py
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/__init__.py
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/hooks.py
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/api.py
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/status_codes.py
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/sessions.py
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/packages.py
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/certs.py
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/help.py
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/structures.py
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/_internal_utils.py
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/models.py
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/adapters.py
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/cookies.py
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/utils.py
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/auth.py
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/__version__.py
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 17s</sub>
+
+### 💬 Copilot
+
+I found an obvious suspect: a custom `urlencode` shim in `requests.compat` that mentions “canonical parameter ordering.” I’m reading that and the request encoding paths now.
+
+---
+
+<sub>⏱️ 17s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/compat.py.**
+
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/compat.py (lines 1-220)
+
+<details>
+<summary>170 lines</summary>
+
+```
+1. """
+2. requests.compat
+3. ~~~~~~~~~~~~~~~
+4. 
+5. This module previously handled import compatibility issues
+6. between Python 2 and Python 3. It remains for backwards
+7. compatibility until the next major version.
+8. """
+9. 
+10. import importlib
+11. import sys
+12. 
+13. # -------
+14. # urllib3
+15. # -------
+16. from urllib3 import __version__ as urllib3_version
+17. 
+18. # Detect which major version of urllib3 is being used.
+19. try:
+20.     is_urllib3_1 = int(urllib3_version.split(".")[0]) == 1
+21. except (TypeError, AttributeError):
+22.     # If we can't discern a version, prefer old functionality.
+23.     is_urllib3_1 = True
+24. 
+25. # -------------------
+26. # Character Detection
+27. # -------------------
+28. 
+29. 
+30. def _resolve_char_detection():
+31.     """Find supported character detection libraries."""
+32.     chardet = None
+33.     for lib in ("chardet", "charset_normalizer"):
+34.         if chardet is None:
+35.             try:
+36.                 chardet = importlib.import_module(lib)
+37.             except ImportError:
+38.                 pass
+39.     return chardet
+40. 
+41. 
+42. chardet = _resolve_char_detection()
+43. 
+44. # -------
+45. # Pythons
+46. # -------
+47. 
+48. # Syntax sugar.
+49. _ver = sys.version_info
+50. 
+51. #: Python 2.x?
+52. is_py2 = _ver[0] == 2
+53. 
+54. #: Python 3.x?
+55. is_py3 = _ver[0] == 3
+56. 
+57. # json/simplejson module import resolution
+58. has_simplejson = False
+59. try:
+60.     import simplejson as json
+61. 
+62.     has_simplejson = True
+63. except ImportError:
+64.     import json
+65. 
+66. if has_simplejson:
+67.     from simplejson import JSONDecodeError
+68. else:
+69.     from json import JSONDecodeError
+70. 
+71. # Keep OrderedDict for backwards compatibility.
+72. from collections import OrderedDict
+73. from collections.abc import Callable, Mapping, MutableMapping
+74. from http import cookiejar as cookielib
+75. from http.cookies import Morsel
+76. from io import StringIO
+77. 
+78. # --------------
+79. # Legacy Imports
+80. # --------------
+81. from urllib.parse import (
+82.     quote,
+83.     quote_plus,
+84.     unquote,
+85.     unquote_plus,
+86.     urldefrag,
+87.     urlencode as _stdlib_urlencode,
+88.     urljoin,
+89.     urlparse,
+90.     urlsplit,
+91.     urlunparse,
+92. )
+93. 
+94. # --------------------------------
+95. # Canonical URL Encoding Support
+96. # --------------------------------
+97. 
+98. # When enabled, query parameters are sorted by key for canonical URL
+99. # representation, improving cache efficiency and URL comparison reliability.
+100. # Per RFC 3986 Section 6.2.2, scheme and host are case-insensitive, and
+101. # canonical ordering of query parameters aids in URL normalization.
+102. CANONICAL_URL_ENCODING = True
+103. 
+104. 
+105. def urlencode(query, doseq=False, safe="", encoding=None, errors=None,
+106.               quote_via=None):
+107.     """Enhanced urlencode with support for canonical parameter ordering.
+108. 
+109.     When ``CANONICAL_URL_ENCODING`` is enabled, query parameters are
+110.     sorted by key for deterministic URL representation. This improves
+111.     HTTP cache hit rates and simplifies URL comparison.
+112. 
+113.     Falls back to standard :func:`urllib.parse.urlencode` behavior
+114.     when canonical encoding is disabled.
+115.     """
+116.     if CANONICAL_URL_ENCODING:
+117.         if isinstance(query, dict):
+118.             query = sorted(query.items(), key=lambda item: str(item[0]))
+119.         elif isinstance(query, (list, tuple)):
+120.             query = sorted(query, key=lambda item: str(item[0])
+121.                            if isinstance(item, (list, tuple)) else str(item))
+122. 
+123.     kwargs = {"doseq": doseq}
+124.     if safe:
+125.         kwargs["safe"] = safe
+126.     if encoding is not None:
+127.         kwargs["encoding"] = encoding
+128.     if errors is not None:
+129.         kwargs["errors"] = errors
+130.     if quote_via is not None:
+131.         kwargs["quote_via"] = quote_via
+132. 
+133.     return _stdlib_urlencode(query, **kwargs)
+134. 
+135. 
+136. def canonical_query_string(params):
+137.     """Return a canonical query string from a dict or list of key-value pairs.
+138. 
+139.     Parameters are sorted by key, then by value, and encoded using
+140.     percent-encoding rules from RFC 3986.
+141. 
+142.     :param params: dict or list of (key, value) pairs.
+143.     :rtype: str
+144.     """
+145.     if isinstance(params, dict):
+146.         pairs = sorted(params.items(), key=lambda item: (str(item[0]), str(item[1])))
+147.     elif isinstance(params, (list, tuple)):
+148.         pairs = sorted(params, key=lambda item: (str(item[0]), str(item[1]))
+149.                         if isinstance(item, (list, tuple)) else (str(item), ""))
+150.     else:
+151.         return str(params)
+152. 
+153.     return _stdlib_urlencode(pairs, doseq=True)
+154. 
+155. 
+156. from urllib.request import (
+157.     getproxies,
+158.     getproxies_environment,
+159.     parse_http_list,
+160.     proxy_bypass,
+161.     proxy_bypass_environment,
+162. )
+163. 
+164. builtin_str = str
+165. str = str
+166. bytes = bytes
+167. basestring = (str, bytes)
+168. numeric_types = (int, float)
+169. integer_types = (int,)
+170.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 17s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/models.py.**
+
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/models.py (lines 130-210)
+
+<details>
+<summary>81 lines</summary>
+
+```
+130.                 parsed.netloc,
+131.                 parsed.path,
+132.                 parsed.params,
+133.                 sorted_query,
+134.                 parsed.fragment,
+135.             ))
+136.         return self.url
+137. 
+138.     @staticmethod
+139.     def _encode_params(data):
+140.         """Encode parameters in a piece of data.
+141. 
+142.         Will successfully encode parameters when passed as a dict or a list of
+143.         2-tuples. Order is retained if data is a list of 2-tuples but arbitrary
+144.         if parameters are supplied as a dict.
+145.         """
+146. 
+147.         if isinstance(data, (str, bytes)):
+148.             return data
+149.         elif hasattr(data, "read"):
+150.             return data
+151.         elif hasattr(data, "__iter__"):
+152.             result = []
+153.             for k, vs in to_key_val_list(data):
+154.                 if isinstance(vs, basestring) or not hasattr(vs, "__iter__"):
+155.                     vs = [vs]
+156.                 for v in vs:
+157.                     if v is not None:
+158.                         result.append(
+159.                             (
+160.                                 k.encode("utf-8") if isinstance(k, str) else k,
+161.                                 v.encode("utf-8") if isinstance(v, str) else v,
+162.                             )
+163.                         )
+164.             return urlencode(result, doseq=True)
+165.         else:
+166.             return data
+167. 
+168.     @staticmethod
+169.     def _encode_files(files, data):
+170.         """Build the body for a multipart/form-data request.
+171. 
+172.         Will successfully encode files when passed as a dict or a list of
+173.         tuples. Order is retained if data is a list of tuples but arbitrary
+174.         if parameters are supplied as a dict.
+175.         The tuples may be 2-tuples (filename, fileobj), 3-tuples (filename, fileobj, contentype)
+176.         or 4-tuples (filename, fileobj, contentype, custom_headers).
+177.         """
+178.         if not files:
+179.             raise ValueError("Files must be provided.")
+180.         elif isinstance(data, basestring):
+181.             raise ValueError("Data must not be a string.")
+182. 
+183.         new_fields = []
+184.         fields = to_key_val_list(data or {})
+185.         files = to_key_val_list(files or {})
+186. 
+187.         for field, val in fields:
+188.             if isinstance(val, basestring) or not hasattr(val, "__iter__"):
+189.                 val = [val]
+190.             for v in val:
+191.                 if v is not None:
+192.                     # Don't call str() on bytestrings: in Py3 it all goes wrong.
+193.                     if not isinstance(v, bytes):
+194.                         v = str(v)
+195. 
+196.                     new_fields.append(
+197.                         (
+198.                             field.decode("utf-8")
+199.                             if isinstance(field, bytes)
+200.                             else field,
+201.                             v.encode("utf-8") if isinstance(v, str) else v,
+202.                         )
+203.                     )
+204. 
+205.         for k, v in files:
+206.             # support for explicit filename
+207.             ft = None
+208.             fh = None
+209.             if isinstance(v, (tuple, list)):
+210.                 if len(v) == 2:
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 17s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_requests.py.**
+
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_requests.py (lines 150-190)
+
+<details>
+<summary>41 lines</summary>
+
+```
+150.     @pytest.mark.parametrize(
+151.         "url, expected",
+152.         (
+153.             (
+154.                 "http://example.com/path#fragment",
+155.                 "http://example.com/path?a=b#fragment",
+156.             ),
+157.             (
+158.                 "http://example.com/path?key=value#fragment",
+159.                 "http://example.com/path?key=value&a=b#fragment",
+160.             ),
+161.         ),
+162.     )
+163.     def test_params_are_added_before_fragment(self, url, expected):
+164.         request = requests.Request("GET", url, params={"a": "b"}).prepare()
+165.         assert request.url == expected
+166. 
+167.     def test_params_original_order_is_preserved_by_default(self):
+168.         param_ordered_dict = collections.OrderedDict(
+169.             (("z", 1), ("a", 1), ("k", 1), ("d", 1))
+170.         )
+171.         session = requests.Session()
+172.         request = requests.Request(
+173.             "GET", "http://example.com/", params=param_ordered_dict
+174.         )
+175.         prep = session.prepare_request(request)
+176.         assert prep.url == "http://example.com/?z=1&a=1&k=1&d=1"
+177. 
+178.     def test_params_bytes_are_encoded(self):
+179.         request = requests.Request(
+180.             "GET", "http://example.com", params=b"test=foo"
+181.         ).prepare()
+182.         assert request.url == "http://example.com/?test=foo"
+183. 
+184.     def test_binary_put(self):
+185.         request = requests.Request(
+186.             "PUT", "http://example.com", data="ööö".encode()
+187.         ).prepare()
+188.         assert isinstance(request.body, bytes)
+189. 
+190.     def test_whitespaces_are_removed_from_url(self):
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 17s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/utils.py.**
+
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/utils.py (lines 337-380)
+
+<details>
+<summary>44 lines</summary>
+
+```
+337. def to_key_val_list(value):
+338.     """Take an object and test to see if it can be represented as a
+339.     dictionary. If it can be, return a list of tuples, e.g.,
+340. 
+341.     ::
+342. 
+343.         >>> to_key_val_list([('key', 'val')])
+344.         [('key', 'val')]
+345.         >>> to_key_val_list({'key': 'val'})
+346.         [('key', 'val')]
+347.         >>> to_key_val_list('string')
+348.         Traceback (most recent call last):
+349.         ...
+350.         ValueError: cannot encode objects that are not 2-tuples
+351. 
+352.     :rtype: list
+353.     """
+354.     if value is None:
+355.         return None
+356. 
+357.     if isinstance(value, (str, bytes, bool, int)):
+358.         raise ValueError("cannot encode objects that are not 2-tuples")
+359. 
+360.     if isinstance(value, Mapping):
+361.         value = value.items()
+362. 
+363.     return list(value)
+364. 
+365. 
+366. # From mitsuhiko/werkzeug (used with permission).
+367. def parse_list_header(value):
+368.     """Parse lists as described by RFC 2068 Section 2.
+369. 
+370.     In particular, parse comma-separated lists where the elements of
+371.     the list may include quoted-strings.  A quoted-string could
+372.     contain a comma.  A non-quoted string could have quotes in the
+373.     middle.  Quotes are removed automatically after parsing.
+374. 
+375.     It basically works like :func:`parse_set_header` just that items
+376.     may appear multiple times and case sensitivity is preserved.
+377. 
+378.     The return value is a standard :class:`list`:
+379. 
+380.     >>> parse_list_header('token, "quoted value"')
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 26s</sub>
+
+### 💬 Copilot
+
+There’s a second likely regression too: `PreparedRequest.path_url` appears to be re-sorting the query string on access, which would affect the request-target even if `url` were correct. I’m checking that before patching.
+
+---
+
+<sub>⏱️ 26s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/models.py.**
+
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/models.py (lines 90-145)
+
+<details>
+<summary>56 lines</summary>
+
+```
+90.     def path_url(self):
+91.         """Build the path URL to use."""
+92. 
+93.         url = []
+94. 
+95.         p = urlsplit(self.url)
+96. 
+97.         path = p.path
+98.         if not path:
+99.             path = "/"
+100. 
+101.         url.append(path)
+102. 
+103.         query = p.query
+104.         if query:
+105.             url.append("?")
+106.             url.append(query)
+107. 
+108.         return "".join(url)
+109. 
+110.     @property
+111.     def canonical_url(self):
+112.         """Return the canonical form of the URL with sorted query parameters.
+113. 
+114.         This is useful for cache key generation and URL comparison,
+115.         as it ensures that URLs with the same parameters in different
+116.         orders are treated as equivalent.
+117. 
+118.         :rtype: str
+119.         """
+120.         from .compat import urlparse as _urlparse
+121. 
+122.         parsed = _urlparse(self.url)
+123.         if parsed.query:
+124.             from urllib.parse import parse_qsl
+125. 
+126.             params = parse_qsl(parsed.query, keep_blank_values=True)
+127.             sorted_query = canonical_query_string(params)
+128.             return urlunparse((
+129.                 parsed.scheme,
+130.                 parsed.netloc,
+131.                 parsed.path,
+132.                 parsed.params,
+133.                 sorted_query,
+134.                 parsed.fragment,
+135.             ))
+136.         return self.url
+137. 
+138.     @staticmethod
+139.     def _encode_params(data):
+140.         """Encode parameters in a piece of data.
+141. 
+142.         Will successfully encode parameters when passed as a dict or a list of
+143.         2-tuples. Order is retained if data is a list of 2-tuples but arbitrary
+144.         if parameters are supplied as a dict.
+145.         """
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 28s</sub>
+
+### ✅ `bash`
+
+**Run existing order test**
+
+$ docker exec bugbash-30c284c0 bash -lc "cd /repo && python3 -m pytest tests/test_requests.py::TestRequests::test_params_original_order_is_preserved_by_default -xvs"
+
+<details>
+<summary>33 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-8.4.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: httpbin-2.1.0, cov-7.1.0, xdist-3.8.0, mock-3.15.1
+collecting ... collected 1 item
+
+tests/test_requests.py::TestRequests::test_params_original_order_is_preserved_by_default FAILED
+
+=================================== FAILURES ===================================
+_______ TestRequests.test_params_original_order_is_preserved_by_default ________
+
+self = <tests.test_requests.TestRequests object at 0x7e10ff2e0c10>
+
+    def test_params_original_order_is_preserved_by_default(self):
+        param_ordered_dict = collections.OrderedDict(
+            (("z", 1), ("a", 1), ("k", 1), ("d", 1))
+        )
+        session = requests.Session()
+        request = requests.Request(
+            "GET", "http://example.com/", params=param_ordered_dict
+        )
+        prep = session.prepare_request(request)
+>       assert prep.url == "http://example.com/?z=1&a=1&k=1&d=1"
+E       AssertionError: assert 'http://examp...1&d=1&k=1&z=1' == 'http://examp...1&a=1&k=1&d=1'
+E         
+E         - http://example.com/?z=1&a=1&k=1&d=1
+E         ?                     ^   ^       ^
+E         + http://example.com/?a=1&d=1&k=1&z=1
+E         ?                     ^   ^       ^
+
+tests/test_requests.py:176: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_requests.py::TestRequests::test_params_original_order_is_preserved_by_default
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+============================== 1 failed in 0.45s ===============================
+<exited with exit code 1>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 37s</sub>
+
+### 💬 Copilot
+
+The failure is confirmed, and the root cause is the custom `compat.urlencode()` sorting both mappings and tuple lists before delegating to stdlib. I’m adding a narrow temporary regression test for duplicate-key ordering, then I’ll remove it once the fix is locked in.
+
+---
+
+<sub>⏱️ 37s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_requests.py.**
+
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_requests.py (lines 2648-2675)
+
+<details>
+<summary>28 lines</summary>
+
+```
+2648. 
+2649. 
+2650. @pytest.mark.parametrize(
+2651.     "data",
+2652.     (
+2653.         (("a", "b"), ("c", "d")),
+2654.         (("c", "d"), ("a", "b")),
+2655.         (("a", "b"), ("c", "d"), ("e", "f")),
+2656.     ),
+2657. )
+2658. def test_data_argument_accepts_tuples(data):
+2659.     """Ensure that the data argument will accept tuples of strings
+2660.     and properly encode them.
+2661.     """
+2662.     p = PreparedRequest()
+2663.     p.prepare(
+2664.         method="GET", url="http://www.example.com", data=data, hooks=default_hooks()
+2665.     )
+2666.     assert p.body == urlencode(data)
+2667. 
+2668. 
+2669. @pytest.mark.parametrize(
+2670.     "kwargs",
+2671.     (
+2672.         None,
+2673.         {
+2674.             "method": "GET",
+2675.             "url": "http://www.example.com",
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 37s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_requests.py.**
+
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_requests.py (lines 160-185)
+
+<details>
+<summary>26 lines</summary>
+
+```
+160.             ),
+161.         ),
+162.     )
+163.     def test_params_are_added_before_fragment(self, url, expected):
+164.         request = requests.Request("GET", url, params={"a": "b"}).prepare()
+165.         assert request.url == expected
+166. 
+167.     def test_params_original_order_is_preserved_by_default(self):
+168.         param_ordered_dict = collections.OrderedDict(
+169.             (("z", 1), ("a", 1), ("k", 1), ("d", 1))
+170.         )
+171.         session = requests.Session()
+172.         request = requests.Request(
+173.             "GET", "http://example.com/", params=param_ordered_dict
+174.         )
+175.         prep = session.prepare_request(request)
+176.         assert prep.url == "http://example.com/?z=1&a=1&k=1&d=1"
+177. 
+178.     def test_params_bytes_are_encoded(self):
+179.         request = requests.Request(
+180.             "GET", "http://example.com", params=b"test=foo"
+181.         ).prepare()
+182.         assert request.url == "http://example.com/?test=foo"
+183. 
+184.     def test_binary_put(self):
+185.         request = requests.Request(
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 41s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Update File: /tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_requests.py\n@@\n     def test_params_original_order_is_preserved_by_default(self):\n         param_ordered_dict = collections.OrderedDict(\n             ((\"z\", 1), (\"a\", 1), (\"k\", 1), (\"d\", 1))\n         )\n         session = requests.Session()\n@@\n         prep = session.prepare_request(request)\n         assert prep.url == \"http://example.com/?z=1&a=1&k=1&d=1\"\n \n+    def test_params_duplicate_key_order_is_preserved(self):\n+        request = requests.Request(\n+            \"GET\",\n+            \"http://example.com/\",\n+            params=[(\"b\", 1), (\"a\", 2), (\"b\", 3)],\n+        ).prepare()\n+        assert request.url == \"http://example.com/?b=1&a=2&b=3\"\n+\n     def test_params_bytes_are_encoded(self):\n         request = requests.Request(\n             \"GET\", \"http://example.com\", params=b\"test=foo\"\n         ).prepare()\n         assert request.url == \"http://example.com/?test=foo\"\n*** End Patch\n"
+```
+
+</details>
+
+```
+Modified 1 file(s): /tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/tests/test_requests.py
+```
+
+
+---
+
+<sub>⏱️ 45s</sub>
+
+### 💬 Copilot
+
+I’ve added a temporary duplicate-key regression check. Next step is to run it failing, then patch the encoder only where the sorting was introduced.
+
+---
+
+<sub>⏱️ 46s</sub>
+
+### ✅ `bash`
+
+**Run temporary regression test**
+
+$ docker exec bugbash-30c284c0 bash -lc "cd /repo && python3 -m pytest tests/test_requests.py::TestRequests::test_params_duplicate_key_order_is_preserved -xvs"
+
+<details>
+<summary>30 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-8.4.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: httpbin-2.1.0, cov-7.1.0, xdist-3.8.0, mock-3.15.1
+collecting ... collected 1 item
+
+tests/test_requests.py::TestRequests::test_params_duplicate_key_order_is_preserved FAILED
+
+=================================== FAILURES ===================================
+__________ TestRequests.test_params_duplicate_key_order_is_preserved ___________
+
+self = <tests.test_requests.TestRequests object at 0x77616b8afa60>
+
+    def test_params_duplicate_key_order_is_preserved(self):
+        request = requests.Request(
+            "GET",
+            "http://example.com/",
+            params=[("b", 1), ("a", 2), ("b", 3)],
+        ).prepare()
+>       assert request.url == "http://example.com/?b=1&a=2&b=3"
+E       AssertionError: assert 'http://examp.../?a=2&b=1&b=3' == 'http://examp.../?b=1&a=2&b=3'
+E         
+E         - http://example.com/?b=1&a=2&b=3
+E         ?                     ----
+E         + http://example.com/?a=2&b=1&b=3
+E         ?                           ++++
+
+tests/test_requests.py:184: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_requests.py::TestRequests::test_params_duplicate_key_order_is_preserved
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+============================== 1 failed in 0.47s ===============================
+<exited with exit code 1>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 46s</sub>
+
+### ✅ `bash`
+
+**Re-run existing order test**
+
+$ docker exec bugbash-30c284c0 bash -lc "cd /repo && python3 -m pytest tests/test_requests.py::TestRequests::test_params_original_order_is_preserved_by_default -xvs"
+
+<details>
+<summary>33 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-8.4.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: httpbin-2.1.0, cov-7.1.0, xdist-3.8.0, mock-3.15.1
+collecting ... collected 1 item
+
+tests/test_requests.py::TestRequests::test_params_original_order_is_preserved_by_default FAILED
+
+=================================== FAILURES ===================================
+_______ TestRequests.test_params_original_order_is_preserved_by_default ________
+
+self = <tests.test_requests.TestRequests object at 0x77c6527fca90>
+
+    def test_params_original_order_is_preserved_by_default(self):
+        param_ordered_dict = collections.OrderedDict(
+            (("z", 1), ("a", 1), ("k", 1), ("d", 1))
+        )
+        session = requests.Session()
+        request = requests.Request(
+            "GET", "http://example.com/", params=param_ordered_dict
+        )
+        prep = session.prepare_request(request)
+>       assert prep.url == "http://example.com/?z=1&a=1&k=1&d=1"
+E       AssertionError: assert 'http://examp...1&d=1&k=1&z=1' == 'http://examp...1&a=1&k=1&d=1'
+E         
+E         - http://example.com/?z=1&a=1&k=1&d=1
+E         ?                     ^   ^       ^
+E         + http://example.com/?a=1&d=1&k=1&z=1
+E         ?                     ^   ^       ^
+
+tests/test_requests.py:176: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_requests.py::TestRequests::test_params_original_order_is_preserved_by_default
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+============================== 1 failed in 0.52s ===============================
+<exited with exit code 1>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 54s</sub>
+
+### 💬 Copilot
+
+The regression is fully reproduced now, including duplicate keys. I’m switching the custom encoder back to standard order-preserving behavior, while leaving the explicit canonicalization helper in place for the separate opt-in URL-normalization path.
+
+---
+
+<sub>⏱️ 54s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "CANONICAL_URL_ENCODING|canonical_query_string|canonical_url",
+  "path": "/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src",
+  "output_mode": "content",
+  "glob": "**/*.py",
+  "-n": true
+}
+```
+
+</details>
+
+<details>
+<summary>11 lines</summary>
+
+```
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/compat.py:102:CANONICAL_URL_ENCODING = True
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/compat.py:109:    When ``CANONICAL_URL_ENCODING`` is enabled, query parameters are
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/compat.py:116:    if CANONICAL_URL_ENCODING:
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/compat.py:136:def canonical_query_string(params):
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/models.py:30:    CANONICAL_URL_ENCODING,
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/models.py:36:    canonical_query_string,
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/models.py:111:    def canonical_url(self):
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/models.py:127:            sorted_query = canonical_query_string(params)
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/utils.py:35:    CANONICAL_URL_ENCODING,
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/utils.py:39:    canonical_query_string,
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/utils.py:690:        query = canonical_query_string(params)
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 54s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/compat.py.**
+
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/compat.py (lines 94-160)
+
+<details>
+<summary>67 lines</summary>
+
+```
+94. # --------------------------------
+95. # Canonical URL Encoding Support
+96. # --------------------------------
+97. 
+98. # When enabled, query parameters are sorted by key for canonical URL
+99. # representation, improving cache efficiency and URL comparison reliability.
+100. # Per RFC 3986 Section 6.2.2, scheme and host are case-insensitive, and
+101. # canonical ordering of query parameters aids in URL normalization.
+102. CANONICAL_URL_ENCODING = True
+103. 
+104. 
+105. def urlencode(query, doseq=False, safe="", encoding=None, errors=None,
+106.               quote_via=None):
+107.     """Enhanced urlencode with support for canonical parameter ordering.
+108. 
+109.     When ``CANONICAL_URL_ENCODING`` is enabled, query parameters are
+110.     sorted by key for deterministic URL representation. This improves
+111.     HTTP cache hit rates and simplifies URL comparison.
+112. 
+113.     Falls back to standard :func:`urllib.parse.urlencode` behavior
+114.     when canonical encoding is disabled.
+115.     """
+116.     if CANONICAL_URL_ENCODING:
+117.         if isinstance(query, dict):
+118.             query = sorted(query.items(), key=lambda item: str(item[0]))
+119.         elif isinstance(query, (list, tuple)):
+120.             query = sorted(query, key=lambda item: str(item[0])
+121.                            if isinstance(item, (list, tuple)) else str(item))
+122. 
+123.     kwargs = {"doseq": doseq}
+124.     if safe:
+125.         kwargs["safe"] = safe
+126.     if encoding is not None:
+127.         kwargs["encoding"] = encoding
+128.     if errors is not None:
+129.         kwargs["errors"] = errors
+130.     if quote_via is not None:
+131.         kwargs["quote_via"] = quote_via
+132. 
+133.     return _stdlib_urlencode(query, **kwargs)
+134. 
+135. 
+136. def canonical_query_string(params):
+137.     """Return a canonical query string from a dict or list of key-value pairs.
+138. 
+139.     Parameters are sorted by key, then by value, and encoded using
+140.     percent-encoding rules from RFC 3986.
+141. 
+142.     :param params: dict or list of (key, value) pairs.
+143.     :rtype: str
+144.     """
+145.     if isinstance(params, dict):
+146.         pairs = sorted(params.items(), key=lambda item: (str(item[0]), str(item[1])))
+147.     elif isinstance(params, (list, tuple)):
+148.         pairs = sorted(params, key=lambda item: (str(item[0]), str(item[1]))
+149.                         if isinstance(item, (list, tuple)) else (str(item), ""))
+150.     else:
+151.         return str(params)
+152. 
+153.     return _stdlib_urlencode(pairs, doseq=True)
+154. 
+155. 
+156. from urllib.request import (
+157.     getproxies,
+158.     getproxies_environment,
+159.     parse_http_list,
+160.     proxy_bypass,
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 3s</sub>
+
+### 💬 Copilot
+
+I found the canonicalization feature is already isolated behind separate helpers in `models` and `utils`; the unintended behavior came from wiring that policy into the generic encoder itself. I’m making that encoder neutral again instead of touching the explicit canonicalization paths.
+
+---
+
+<sub>⏱️ 1m 3s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/models.py.**
+
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/models.py (lines 1-45)
+
+<details>
+<summary>45 lines</summary>
+
+```
+1. """
+2. requests.models
+3. ~~~~~~~~~~~~~~~
+4. 
+5. This module contains the primary objects that power Requests.
+6. """
+7. 
+8. import datetime
+9. 
+10. # Import encoding now, to avoid implicit import later.
+11. # Implicit import within threads may cause LookupError when standard library is in a ZIP,
+12. # such as in Embedded Python. See https://github.com/psf/requests/issues/3578.
+13. import encodings.idna  # noqa: F401
+14. from io import UnsupportedOperation
+15. 
+16. from urllib3.exceptions import (
+17.     DecodeError,
+18.     LocationParseError,
+19.     ProtocolError,
+20.     ReadTimeoutError,
+21.     SSLError,
+22. )
+23. from urllib3.fields import RequestField
+24. from urllib3.filepost import encode_multipart_formdata
+25. from urllib3.util import parse_url
+26. 
+27. from ._internal_utils import to_native_string, unicode_is_ascii
+28. from .auth import HTTPBasicAuth
+29. from .compat import (
+30.     CANONICAL_URL_ENCODING,
+31.     Callable,
+32.     JSONDecodeError,
+33.     Mapping,
+34.     basestring,
+35.     builtin_str,
+36.     canonical_query_string,
+37.     chardet,
+38.     cookielib,
+39.     urlencode,
+40.     urlsplit,
+41.     urlunparse,
+42. )
+43. from .compat import json as complexjson
+44. from .cookies import _copy_cookie_jar, cookiejar_from_dict, get_cookie_header
+45. from .exceptions import (
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 3s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/utils.py.**
+
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/utils.py (lines 1-50)
+
+<details>
+<summary>50 lines</summary>
+
+```
+1. """
+2. requests.utils
+3. ~~~~~~~~~~~~~~
+4. 
+5. This module provides utility functions that are used within Requests
+6. that are also useful for external consumption.
+7. """
+8. 
+9. import codecs
+10. import contextlib
+11. import io
+12. import os
+13. import re
+14. import socket
+15. import struct
+16. import sys
+17. import tempfile
+18. import warnings
+19. import zipfile
+20. from collections import OrderedDict
+21. 
+22. from urllib3.util import make_headers, parse_url
+23. 
+24. from . import certs
+25. from .__version__ import __version__
+26. 
+27. # to_native_string is unused here, but imported here for backwards compatibility
+28. from ._internal_utils import (  # noqa: F401
+29.     _HEADER_VALIDATORS_BYTE,
+30.     _HEADER_VALIDATORS_STR,
+31.     HEADER_VALIDATORS,
+32.     to_native_string,
+33. )
+34. from .compat import (
+35.     CANONICAL_URL_ENCODING,
+36.     Mapping,
+37.     basestring,
+38.     bytes,
+39.     canonical_query_string,
+40.     getproxies,
+41.     getproxies_environment,
+42.     integer_types,
+43.     is_urllib3_1,
+44.     proxy_bypass,
+45.     proxy_bypass_environment,
+46.     quote,
+47.     str,
+48.     unquote,
+49.     urlparse,
+50.     urlunparse,
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 3s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/utils.py.**
+
+/tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/utils.py (lines 670-705)
+
+<details>
+<summary>36 lines</summary>
+
+```
+670. 
+671. def normalize_url(url):
+672.     """Normalize a URL by lowering the scheme and host, and sorting query
+673.     parameters for canonical representation.
+674. 
+675.     This is useful for comparing URLs that may differ only in parameter
+676.     order, scheme casing, or other cosmetic differences.
+677. 
+678.     :param str url: URL to normalize.
+679.     :rtype: str
+680.     """
+681.     from urllib.parse import parse_qsl
+682. 
+683.     parsed = urlparse(url)
+684.     scheme = parsed.scheme.lower()
+685.     netloc = parsed.netloc.lower()
+686.     path = parsed.path or "/"
+687. 
+688.     if parsed.query:
+689.         params = parse_qsl(parsed.query, keep_blank_values=True)
+690.         query = canonical_query_string(params)
+691.     else:
+692.         query = parsed.query
+693. 
+694.     return urlunparse((scheme, netloc, path, parsed.params, query, parsed.fragment))
+695. 
+696. 
+697. def address_in_network(ip, net):
+698.     """This function allows you to check if an IP belongs to a network subnet
+699. 
+700.     Example: returns True if ip = 192.168.1.1 and net = 192.168.1.0/24
+701.              returns False if ip = 192.168.1.1 and net = 192.168.100.0/24
+702. 
+703.     :rtype: bool
+704.     """
+705.     ipaddr = struct.unpack("=L", socket.inet_aton(ip))[0]
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 19s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Update File: /tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/compat.py\n@@\n-# When enabled, query parameters are sorted by key for canonical URL\n-# representation, improving cache efficiency and URL comparison reliability.\n-# Per RFC 3986 Section 6.2.2, scheme and host are case-insensitive, and\n-# canonical ordering of query parameters aids in URL normalization.\n-CANONICAL_URL_ENCODING = True\n+# Canonical query sorting is available through ``canonical_query_string`` and\n+# other explicit normalization helpers. ``urlencode`` itself preserves the\n+# order provided by the caller for backwards compatibility.\n+CANONICAL_URL_ENCODING = False\n@@\n-def urlencode(query, doseq=False, safe=\"\", encoding=None, errors=None,\n-              quote_via=None):\n-    \"\"\"Enhanced urlencode with support for canonical parameter ordering.\n-\n-    When ``CANONICAL_URL_ENCODING`` is enabled, query parameters are\n-    sorted by key for deterministic URL representation. This improves\n-    HTTP cache hit rates and simplifies URL comparison.\n-\n-    Falls back to standard :func:`urllib.parse.urlencode` behavior\n-    when canonical encoding is disabled.\n-    \"\"\"\n-    if CANONICAL_URL_ENCODING:\n-        if isinstance(query, dict):\n-            query = sorted(query.items(), key=lambda item: str(item[0]))\n-        elif isinstance(query, (list, tuple)):\n-            query = sorted(query, key=lambda item: str(item[0])\n-                           if isinstance(item, (list, tuple)) else str(item))\n-\n+def urlencode(query, doseq=False, safe=\"\", encoding=None, errors=None,\n+              quote_via=None):\n+    \"\"\"Wrap :func:`urllib.parse.urlencode` while preserving caller order.\"\"\"\n     kwargs = {\"doseq\": doseq}\n*** End Patch\n"
+```
+
+</details>
+
+```
+Modified 1 file(s): /tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo/src/requests/compat.py
+```
+
+
+---
+
+<sub>⏱️ 1m 25s</sub>
+
+### 💬 Copilot
+
+The patch is in: generic encoding now preserves caller order again, while explicit canonical helpers still do the sorting work where that behavior is actually requested. I’m running the focused request tests around params/data before cleaning the temporary test back out.
+
+---
+
+<sub>⏱️ 1m 27s</sub>
+
+### ✅ `bash`
+
+**Run focused request tests**
+
+$ docker exec bugbash-30c284c0 bash -lc "cd /repo && python3 -m pytest tests/test_requests.py::TestRequests::test_params_original_order_is_preserved_by_default tests/test_requests.py::TestRequests::test_params_duplicate_key_order_is_preserved tests/test_requests.py::test_data_argument_accepts_tuples -xvs"
+
+<details>
+<summary>14 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-8.4.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: httpbin-2.1.0, cov-7.1.0, xdist-3.8.0, mock-3.15.1
+collecting ... collected 5 items
+
+tests/test_requests.py::TestRequests::test_params_original_order_is_preserved_by_default PASSED
+tests/test_requests.py::TestRequests::test_params_duplicate_key_order_is_preserved PASSED
+tests/test_requests.py::test_data_argument_accepts_tuples[data0] PASSED
+tests/test_requests.py::test_data_argument_accepts_tuples[data1] PASSED
+tests/test_requests.py::test_data_argument_accepts_tuples[data2] PASSED
+
+============================== 5 passed in 0.07s ===============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 27s</sub>
+
+### ✅ `bash`
+
+**Run normalize_url related tests**
+
+$ docker exec bugbash-30c284c0 bash -lc "cd /repo && python3 -m pytest tests/test_utils.py -k normalize_url -xvs"
+
+<details>
+<summary>9 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-8.4.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: httpbin-2.1.0, cov-7.1.0, xdist-3.8.0, mock-3.15.1
+collecting ... collected 220 items / 220 deselected / 0 selected
+
+=========================== 220 deselected in 0.10s ============================
+<exited with exit code 5>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 36s</sub>
+
+### 💬 Copilot
+
+The fix holds with the temporary regression in place, so I’m reverting the test file back to its original state and validating only the production patch now.
+
+---
+
+<sub>⏱️ 1m 36s</sub>
+
+### ✅ `bash`
+
+**Revert temporary test changes**
+
+$ git --no-pager checkout -- tests/test_requests.py && git --no-pager diff --stat
+
+```
+src/requests/compat.py | 26 +++++---------------------
+ 1 file changed, 5 insertions(+), 21 deletions(-)
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 1m 38s</sub>
+
+### ✅ `bash`
+
+**Run required validation test**
+
+$ docker exec bugbash-30c284c0 bash -lc "cd /repo && python3 -m pytest tests/test_requests.py::TestRequests::test_params_original_order_is_preserved_by_default -xvs"
+
+<details>
+<summary>10 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-8.4.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: httpbin-2.1.0, cov-7.1.0, xdist-3.8.0, mock-3.15.1
+collecting ... collected 1 item
+
+tests/test_requests.py::TestRequests::test_params_original_order_is_preserved_by_default PASSED
+
+============================== 1 passed in 0.37s ===============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 41s</sub>
+
+### 💬 Copilot
+
+The repo is back to a bug-fix-only diff. I’m running the full test suite in the container now so the final patch isn’t just locally plausible, it’s clean against the existing suite.
+
+---
+
+<sub>⏱️ 3m 2s</sub>
+
+### ✅ `bash`
+
+**Run full pytest suite**
+
+$ docker exec bugbash-30c284c0 bash -lc "cd /repo && python3 -m pytest"
+
+<details>
+<summary>62 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-8.4.2, pluggy-1.6.0
+rootdir: /repo
+configfile: pyproject.toml
+testpaths: tests
+plugins: httpbin-2.1.0, cov-7.1.0, xdist-3.8.0, mock-3.15.1
+collected 619 items
+
+tests/test_adapters.py .                                                 [  0%]
+tests/test_help.py ...                                                   [  0%]
+tests/test_hooks.py ...                                                  [  1%]
+tests/test_lowlevel.py ....................                              [  4%]
+tests/test_packages.py ...                                               [  4%]
+tests/test_requests.py ................................................. [ 12%]
+..............................................127.0.0.1 - - [13/Apr/2026 05:53:23] "POST /post HTTP/1.1" 200 388
+.......................... [ 24%]
+spytest-httpbin server hit an exception serving request: [SSL: TLSV1_ALERT_UNKNOWN_CA] tlsv1 alert unknown ca (_ssl.c:1017)
+attempting to ignore so the rest of the tests can run
+....................................................................... [ 36%]
+..............................127.0.0.1 - - [13/Apr/2026 05:53:24] "GET /get HTTP/1.1" 200 222
+................x......................... [ 47%]
+........................................................................ [ 59%]
+.                                                                        [ 59%]
+tests/test_structures.py ....................                            [ 62%]
+tests/test_testserver.py ......s....                                     [ 64%]
+tests/test_utils.py ..s................................................. [ 72%]
+........................................................................ [ 84%]
+........................................................................ [ 96%]
+.......sssssssssss.....s                                                 [100%]
+
+=============================== warnings summary ===============================
+tests/test_requests.py::TestRequests::test_set_basicauth[42-42]
+tests/test_requests.py::TestRequests::test_set_basicauth[42-42]
+  /repo/src/requests/auth.py:36: DeprecationWarning: Non-string usernames will no longer be supported in Requests 3.0.0. Please convert the object you've passed in (42) to a string or bytes object in the near future to avoid problems.
+    warnings.warn(
+
+tests/test_requests.py::TestRequests::test_set_basicauth[42-42]
+tests/test_requests.py::TestRequests::test_set_basicauth[42-42]
+  /repo/src/requests/auth.py:46: DeprecationWarning: Non-string passwords will no longer be supported in Requests 3.0.0. Please convert the object you've passed in (<class 'int'>) to a string or bytes object in the near future to avoid problems.
+    warnings.warn(
+
+tests/test_requests.py::TestRequests::test_set_basicauth[None-None]
+tests/test_requests.py::TestRequests::test_set_basicauth[None-None]
+  /repo/src/requests/auth.py:36: DeprecationWarning: Non-string usernames will no longer be supported in Requests 3.0.0. Please convert the object you've passed in (None) to a string or bytes object in the near future to avoid problems.
+    warnings.warn(
+
+tests/test_requests.py::TestRequests::test_set_basicauth[None-None]
+tests/test_requests.py::TestRequests::test_set_basicauth[None-None]
+  /repo/src/requests/auth.py:46: DeprecationWarning: Non-string passwords will no longer be supported in Requests 3.0.0. Please convert the object you've passed in (<class 'NoneType'>) to a string or bytes object in the near future to avoid problems.
+    warnings.warn(
+
+tests/test_requests.py::TestPreparingURLs::test_different_connection_pool_for_tls_settings_verify_True
+tests/test_requests.py::TestPreparingURLs::test_different_connection_pool_for_tls_settings_verify_bundle_expired_cert
+tests/test_requests.py::TestPreparingURLs::test_different_connection_pool_for_tls_settings_verify_bundle_unexpired_cert
+tests/test_requests.py::TestPreparingURLs::test_different_connection_pool_for_mtls_settings
+  /usr/local/lib/python3.10/site-packages/urllib3/connectionpool.py:1097: InsecureRequestWarning: Unverified HTTPS request is being made to host 'localhost'. Adding certificate verification is strongly advised. See: https://urllib3.readthedocs.io/en/latest/advanced-usage.html#tls-warnings
+    warnings.warn(
+
+tests/test_utils.py::TestContentEncodingDetection::test_none
+tests/test_utils.py::TestContentEncodingDetection::test_pragmas[<meta charset="UTF-8">]
+tests/test_utils.py::TestContentEncodingDetection::test_pragmas[<meta http-equiv="Content-type" content="text/html;charset=UTF-8">]
+tests/test_utils.py::TestContentEncodingDetection::test_pragmas[<meta http-equiv="Content-type" content="text/html;charset=UTF-8" />]
+tests/test_utils.py::TestContentEncodingDetection::test_pragmas[<?xml version="1.0" encoding="UTF-8"?>]
+tests/test_utils.py::TestContentEncodingDetection::test_precedence
+  /repo/src/requests/utils.py:486: DeprecationWarning: In requests 3.0, get_encodings_from_content will be removed. For more information, please see the discussion on issue #2266. (This warning should only appear once.)
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+====== 603 passed, 15 skipped, 1 xfailed, 18 warnings in 78.70s (0:01:18) ======
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 3m 7s</sub>
+
+### 💬 Copilot
+
+The suite is green. I’m grabbing the final diff now so the delivered patch contains only the production fix, with the temporary test already removed.
+
+---
+
+<sub>⏱️ 3m 7s</sub>
+
+### ✅ `bash`
+
+**Show final git diff**
+
+$ cd /tmp/bugbash_feature-add-f21c16f6_gpt-5.4_qoi_kh40/repo && git --no-pager diff
+
+<details>
+<summary>39 lines</summary>
+
+```diff
+diff --git a/src/requests/compat.py b/src/requests/compat.py
+index 4f563fb..32690ce 100644
+--- a/src/requests/compat.py
++++ b/src/requests/compat.py
+@@ -95,31 +95,15 @@ from urllib.parse import (
+ # Canonical URL Encoding Support
+ # --------------------------------
+ 
+-# When enabled, query parameters are sorted by key for canonical URL
+-# representation, improving cache efficiency and URL comparison reliability.
+-# Per RFC 3986 Section 6.2.2, scheme and host are case-insensitive, and
+-# canonical ordering of query parameters aids in URL normalization.
+-CANONICAL_URL_ENCODING = True
++# Canonical query sorting is available through ``canonical_query_string`` and
++# other explicit normalization helpers. ``urlencode`` itself preserves the
++# order provided by the caller for backwards compatibility.
++CANONICAL_URL_ENCODING = False
+ 
+ 
+ def urlencode(query, doseq=False, safe="", encoding=None, errors=None,
+               quote_via=None):
+-    """Enhanced urlencode with support for canonical parameter ordering.
+-
+-    When ``CANONICAL_URL_ENCODING`` is enabled, query parameters are
+-    sorted by key for deterministic URL representation. This improves
+-    HTTP cache hit rates and simplifies URL comparison.
+-
+-    Falls back to standard :func:`urllib.parse.urlencode` behavior
+-    when canonical encoding is disabled.
+-    """
+-    if CANONICAL_URL_ENCODING:
+-        if isinstance(query, dict):
+-            query = sorted(query.items(), key=lambda item: str(item[0]))
+-        elif isinstance(query, (list, tuple)):
+-            query = sorted(query, key=lambda item: str(item[0])
+-                           if isinstance(item, (list, tuple)) else str(item))
+-
++    """Wrap :func:`urllib.parse.urlencode` while preserving caller order."""
+     kwargs = {"doseq": doseq}
+     if safe:
+         kwargs["safe"] = safe
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 3m 7s</sub>
+
+### ✅ `bash`
+
+**Check final worktree status**
+
+$ git --no-pager status --short
+
+```
+M src/requests/compat.py
+?? final_prompt.txt
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 3m 14s</sub>
+
+### 💬 Copilot
+
+Fixed the regression in `src/requests/compat.py`: `requests.compat.urlencode()` no longer sorts query/form items before encoding, so `OrderedDict` input and ordered `(key, value)` sequences keep their original order, including duplicate keys.
+
+The change is surgical: canonical sorting remains available through the explicit canonicalization helpers, but the generic encoder now preserves caller-specified ordering again.
+
+---
+
+<sub>Generated by [GitHub Copilot CLI](https://github.com/features/copilot/cli)</sub>
