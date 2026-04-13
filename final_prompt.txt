@@ -1,0 +1,74 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant code and tests, and implement the smallest correct patch.
+
+## Repository
+- Repo: psf/requests
+- Local repo: /tmp/bugbash_feature-add-f21c16f6_goldeneye_cy2w6d_8/repo  (read & edit files here)
+- Docker container: bugbash-f516186d  (test here, repo mounted at /repo)
+
+## Problem Statement
+## Query parameters are being reordered alphabetically after upgrade
+
+I just upgraded requests to the latest version and noticed that URL query parameters are no longer preserved in the order I specify them. Instead, they seem to get sorted alphabetically by key name.
+
+For example, I'm building API requests where the parameter order matters (the API I'm calling uses parameter position for disambiguation). I pass an OrderedDict like:
+
+```python
+import requests
+from collections import OrderedDict
+
+params = OrderedDict([("z", 1), ("a", 1), ("k", 1), ("d", 1)])
+r = requests.get("http://example.com/api", params=params)
+print(r.url)
+```
+
+Previously this would produce:
+```
+http://example.com/api?z=1&a=1&k=1&d=1
+```
+
+But now I'm getting:
+```
+http://example.com/api?a=1&d=1&k=1&z=1
+```
+
+The same thing happens with POST form data — if I pass an ordered dictionary as `data`, the fields in the request body are rearranged alphabetically too.
+
+This is also breaking my duplicate key handling. I have cases where I send `?b=1&a=2&b=3` (intentionally duplicated keys in a specific order for a legacy API), and those are getting shuffled around as well.
+
+I'm on Python 3.10 on Ubuntu. I thought maybe it was a Python version thing since dict ordering changed at some point, but I was specifically using OrderedDict to be safe and it was working fine before the upgrade.
+
+Is this an intentional change? It's a pretty significant breaking change for anyone relying on parameter ordering. Maybe something changed in the URL encoding layer?
+
+## Setup (if needed)
+```bash
+docker exec bugbash-f516186d bash -c "cd /repo && pip install -e '.[socks]' && pip install pytest pytest-httpbin trustme"
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_feature-add-f21c16f6_goldeneye_cy2w6d_8/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-f516186d bash -c "cd /repo && python3 -m pytest tests/test_requests.py::TestRequests::test_params_original_order_is_preserved_by_default -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the local repo at /tmp/bugbash_feature-add-f21c16f6_goldeneye_cy2w6d_8/repo.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Write a Verification Test**: Write a small focused test that reproduces the bug.
+   - The test should FAIL on the current code and PASS after your fix.
+   - Run the test to confirm it fails.
+4. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-add-f21c16f6_goldeneye_cy2w6d_8/repo.
+5. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-f516186d bash -c "cd /repo && python3 -m pytest tests/test_requests.py::TestRequests::test_params_original_order_is_preserved_by_default -xvs"
+6. **Iterate** until all tests pass.
+7. **Remove Your Verification Test**: Revert ALL test changes.
+   Use `git checkout -- <test_file>` in /tmp/bugbash_feature-add-f21c16f6_goldeneye_cy2w6d_8/repo to revert each test file.
+8. **Final Patch**: Run `cd /tmp/bugbash_feature-add-f21c16f6_goldeneye_cy2w6d_8/repo && git diff` to output the final patch
+   (bug fix only, no test additions).
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- The verification test is for development only — remove it before the final patch.
+- Ensure ALL existing tests still pass.
